@@ -74,7 +74,7 @@ Tambahkan variable berikut untuk Production dan Preview.
 | `DB_USERNAME` | username database |
 | `DB_PASSWORD` | password database |
 | `DB_TIMEZONE` | `+07:00` |
-| `SESSION_DRIVER` | `array` |
+| `SESSION_DRIVER` | `cookie` |
 | `SESSION_SECURE_COOKIE` | `true` |
 | `CACHE_STORE` | `array` |
 | `QUEUE_CONNECTION` | `sync` |
@@ -85,7 +85,7 @@ Tambahkan variable berikut untuk Production dan Preview.
 
 Untuk PostgreSQL, gunakan `DB_CONNECTION=pgsql` dan `DB_PORT=5432`.
 
-`vercel.json` sudah mengatur cache config Laravel, session, cache, view, dan queue untuk serverless.
+`vercel.json` sudah mengatur cache config Laravel, session cookie, cache, view, dan queue untuk serverless.
 
 ## 5. Jalankan migrasi
 
@@ -161,7 +161,7 @@ Scheduler Laravel tidak berjalan otomatis di serverless. Gunakan Vercel Cron ata
 
 ### Session dan cache
 
-Session dan cache memakai `array`, sehingga tidak bertahan antar request. Untuk login yang stabil di beberapa instance, gunakan database atau Redis.
+Session memakai driver `cookie`, sehingga session tetap tersedia antar request serverless. Cache memakai `array` dan hanya bertahan selama satu instance.
 
 ### Queue
 

@@ -35,7 +35,7 @@
         "CACHE_STORE": "array",
         "LOG_CHANNEL": "stderr",
         "QUEUE_CONNECTION": "sync",
-        "SESSION_DRIVER": "array",
+        "SESSION_DRIVER": "cookie",
         "VIEW_COMPILED_PATH": "/tmp/views"
     }
 }
