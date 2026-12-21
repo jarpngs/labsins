@@ -1,75 +1,28 @@
-# Deploy Laravel ke Vercel dengan Container Runtime
+# Deploy Labsins ke Vercel Hobby
 
-Tutorial ini memakai **Vercel Container Runtime**. Opsi ini lebih cocok untuk Laravel daripada community PHP runtime yang sudah tidak dipelihara.
+Tutorial ini memakai **community PHP runtime** untuk Vercel Hobby. Runtime ini tidak dikelola oleh Vercel, jadi gunakan sebagai opsi gratis untuk project Laravel kecil.
 
-> Container Runtime masih Beta. Untuk aplikasi produksi yang membutuhkan proses panjang atau pekerjaan background, pertimbangkan Laravel Cloud, Railway, atau VPS.
+Repository ini sudah memiliki:
 
-## Apa yang sudah disiapkan
-
-Repository ini sekarang memiliki:
-
-- `Dockerfile` untuk PHP 8.4, Nginx, PHP-FPM, Composer, dan build aset Vite.
-- `docker/nginx.conf` untuk routing Laravel.
-- `docker/supervisord.conf` untuk menjalankan Nginx dan PHP-FPM.
-- `docker/start.sh` untuk menyiapkan direktori writable di `/tmp`.
-- `.dockerignore` untuk mengecilkan image.
-
-Vercel akan mendeteksi `Dockerfile` dan memakai Container preset. Jika Vercel tetap mendeteksi framework lain, ubah framework project menjadi `Container`.
-
-Repository ini juga menyertakan `Dockerfile.vercel`. File ini membuat Vercel memilih Container preset meskipun project sebelumnya disetel ke preset lain. Setelah menambahkan file ini, buat deployment baru dan jangan memakai `Other`.
+- `api/index.php` sebagai entrypoint Laravel.
+- `vercel.json` dengan runtime `vercel-php@0.9.0`.
+- Routing aset Vite ke `public/build`.
+- Cache, session, view, dan cache Laravel yang diarahkan ke `/tmp`.
 
 ## 1. Siapkan database online
 
-Jangan memakai `127.0.0.1` atau database lokal Laragon.
+Database lokal Laragon tidak dapat diakses oleh Vercel.
 
-Gunakan database MySQL online, misalnya:
+Gunakan database MySQL atau PostgreSQL online:
 
-- Railway MySQL
-- Aiven MySQL
+- Railway
+- Aiven
 - PlanetScale
-- Neon PostgreSQL
+- Neon
 
-Jika memakai PostgreSQL, set `DB_CONNECTION=pgsql` dan gunakan port serta credential PostgreSQL dari provider.
+Catat host, port, nama database, username, password, dan opsi SSL.
 
-Catat:
-
-- host
-- port
-- nama database
-- username
-- password
-- informasi SSL, jika provider mewajibkan TLS
-
-Database harus dapat diakses dari internet. Jangan memakai private host yang hanya tersedia di jaringan provider tersebut.
-
-## 2. Push repository
-
-Pastikan perubahan Docker sudah masuk ke Git:
-
-```powershell
-git add Dockerfile .dockerignore docker package-lock.json VERCEL_DEPLOYMENT.md
-git commit -m "Add Vercel container deployment files"
-git push
-```
-
-Repository harus tersedia di GitHub, GitLab, atau Bitbucket.
-
-## 3. Buat project Vercel
-
-Masuk ke https://vercel.com/new, import repository, lalu pilih project.
-
-Jika Vercel tidak otomatis memilih Container:
-
-```powershell
-npm i -g vercel
-vercel login
-vercel link
-vercel project update --framework container --yes
-```
-
-Jangan memilih preset Laravel atau Next.js. Project ini memakai Dockerfile.
-
-## 4. Buat APP_KEY
+## 2. Buat APP_KEY
 
 Di terminal project:
 
@@ -77,25 +30,41 @@ Di terminal project:
 php artisan key:generate --show
 ```
 
-Salin hasil seperti:
+Salin hasil `base64:...` untuk Environment Variable Vercel.
 
-```text
-base64:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx=
+## 3. Hubungkan project ke Vercel
+
+Install Vercel CLI:
+
+```powershell
+npm i -g vercel
+vercel login
+vercel link
 ```
 
-APP_KEY wajib berbeda untuk production dan tidak boleh dibagikan.
+Pilih project `labsins` dan team yang sesuai.
 
-## 5. Tambahkan Environment Variables
+Pastikan project tidak lagi memakai Container preset:
 
-Di Vercel Dashboard, buka **Project > Settings > Environment Variables**, lalu tambahkan variable berikut untuk **Production** dan **Preview**.
+```powershell
+vercel project update --framework other --yes
+```
 
-| Variable | Contoh nilai |
+Jika command meminta framework, pilih `Other`.
+
+## 4. Tambahkan Environment Variables
+
+Di Vercel Dashboard, buka **Project > Settings > Environment Variables**.
+
+Tambahkan variable berikut untuk Production dan Preview.
+
+| Variable | Nilai |
 | --- | --- |
 | `APP_NAME` | `Labsins` |
 | `APP_ENV` | `production` |
 | `APP_KEY` | hasil `php artisan key:generate --show` |
 | `APP_DEBUG` | `false` |
-| `APP_URL` | `https://nama-project.vercel.app` |
+| `APP_URL` | domain Vercel final |
 | `APP_TIMEZONE` | `Asia/Jakarta` |
 | `LOG_CHANNEL` | `stderr` |
 | `DB_CONNECTION` | `mysql` |
@@ -105,29 +74,22 @@ Di Vercel Dashboard, buka **Project > Settings > Environment Variables**, lalu t
 | `DB_USERNAME` | username database |
 | `DB_PASSWORD` | password database |
 | `DB_TIMEZONE` | `+07:00` |
-| `SESSION_DRIVER` | `database` |
+| `SESSION_DRIVER` | `array` |
 | `SESSION_SECURE_COOKIE` | `true` |
-| `CACHE_STORE` | `database` |
-| `QUEUE_CONNECTION` | `database` |
+| `CACHE_STORE` | `array` |
+| `QUEUE_CONNECTION` | `sync` |
 | `FILESYSTEM_DISK` | `local` |
 | `MAIL_MAILER` | `log` |
 | `FONNTE_TOKEN` | token Fonnte, jika digunakan |
 | `VITE_APP_NAME` | `Labsins` |
 
-Untuk MySQL dengan TLS, tambahkan `MYSQL_ATTR_SSL_CA` sesuai instruksi provider. Nilai ini harus berupa path CA certificate yang tersedia di container.
+Untuk PostgreSQL, gunakan `DB_CONNECTION=pgsql` dan `DB_PORT=5432`.
 
-Untuk database PostgreSQL, gunakan:
+`vercel.json` sudah mengatur cache config Laravel, session, cache, view, dan queue untuk serverless.
 
-```text
-DB_CONNECTION=pgsql
-DB_PORT=5432
-```
+## 5. Jalankan migrasi
 
-Set `APP_URL` setelah domain Vercel final diketahui. Domain dapat diperbarui lalu redeploy.
-
-## 6. Jalankan migrasi
-
-Migrasi tidak dijalankan otomatis saat deploy. Dari terminal Windows, isi environment database production:
+Jalankan migrasi dari terminal Windows menggunakan credential database production:
 
 ```powershell
 $env:DB_CONNECTION = "mysql"
@@ -140,111 +102,92 @@ $env:DB_PASSWORD = "password"
 php artisan migrate --force
 ```
 
-Untuk PostgreSQL, ubah `DB_CONNECTION=pgsql` dan `DB_PORT=5432`.
-
-Hapus environment PowerShell setelah selesai:
+Hapus environment setelah selesai:
 
 ```powershell
 Remove-Item Env:DB_CONNECTION, Env:DB_HOST, Env:DB_PORT, Env:DB_DATABASE, Env:DB_USERNAME, Env:DB_PASSWORD
 ```
 
-Jika provider mewajibkan SSL, tambahkan `MYSQL_ATTR_SSL_CA` atau `DB_URL` sesuai dokumentasi provider.
+## 6. Push dan deploy
 
-## 7. Deploy
+Push perubahan community runtime ke GitHub:
 
-Via dashboard:
+```powershell
+git add api vercel.json .vercelignore VERCEL_DEPLOYMENT.md
+git commit -m "Use Vercel community PHP runtime"
+git push
+```
 
-1. Klik **Deploy**.
-2. Tunggu build Docker selesai.
-3. Buka deployment URL.
-4. Periksa `/up` untuk health check.
-
-Via CLI:
+Kemudian deploy:
 
 ```powershell
 vercel --prod
 ```
 
-Jika deployment gagal, buka **Deployment > Build Logs** dan periksa baris `docker build`, Composer, atau `npm run build`.
+Atau gunakan dashboard Vercel dan buat deployment baru dari commit terbaru.
 
-## 8. Uji aplikasi
+## 7. Uji
 
-Minimal periksa:
+Buka:
 
-- `/up` menampilkan status sehat.
+```text
+https://domain-vercel-anda.vercel.app/up
+```
+
+Lalu cek:
+
 - `/login` dapat dibuka.
 - Login berhasil.
 - Dashboard dapat dibuka.
-- Tambah/edit inventaris berhasil.
-- Upload foto inventaris berhasil.
+- Inventaris dapat ditambah dan diubah.
 - Logout berhasil.
-- Database menunjukkan tabel dan data baru.
+- Database menerima data baru.
 
 ## Batas penting
 
+### Community runtime
+
+`vercel-php` adalah runtime komunitas, bukan runtime resmi Vercel. Runtime ini dapat berubah atau berhenti dipelihara.
+
 ### Upload foto
 
-Saat ini controller menyimpan foto ke disk `public`. Dockerfile menautkan `storage` ke `/tmp/storage`, sehingga foto dapat disimpan saat container aktif, tetapi data akan hilang saat instance restart atau cold start.
+Upload foto inventaris saat ini memakai filesystem lokal. Vercel serverless memakai filesystem read-only/ephemeral, sehingga foto tidak aman untuk produksi.
 
-Untuk produksi, upload foto harus memakai storage persisten seperti S3, Cloudflare R2, atau Supabase Storage. Perubahan ini membutuhkan adapter S3 dan perubahan controller agar memakai disk production.
+Untuk upload persisten, pindahkan foto ke S3, Cloudflare R2, atau storage online lain.
 
-### Scheduler pengingat
+### Scheduler
 
-Scheduler Laravel di `bootstrap/app.php` tidak berjalan otomatis di Vercel Container. Vercel Container tidak menjamin proses cron terus aktif.
-
-Gunakan salah satu:
-
-- Vercel Cron yang memanggil endpoint HTTP yang menjalankan `loans:send-return-reminders`.
-- Cron-job.org atau layanan cron eksternal yang memanggil endpoint aman.
-- Queue/worker eksternal untuk pengingat.
-
-Endpoint cron harus dilindungi dengan secret dan tidak boleh dapat dipanggil sembarang orang.
+Scheduler Laravel tidak berjalan otomatis di serverless. Gunakan Vercel Cron atau cron eksternal untuk menjalankan `loans:send-return-reminders`.
 
 ### Session dan cache
 
-Tutorial ini memakai session dan cache database, karena filesystem Vercel bersifat ephemeral.
+Session dan cache memakai `array`, sehingga tidak bertahan antar request. Untuk login yang stabil di beberapa instance, gunakan database atau Redis.
 
-Pastikan tabel `sessions` dan `cache` sudah dibuat oleh migrasi. Jika database tidak memiliki tabel tersebut, jalankan migrasi ulang.
+### Queue
 
-### Filesystem dan logs
-
-`storage` disiapkan di `/tmp`, tetapi `/tmp` tidak menjamin data persisten. `LOG_CHANNEL=stderr` membuat log tersedia di Vercel Observability.
+`QUEUE_CONNECTION=sync` dipakai agar aplikasi tidak bergantung pada worker background yang tidak tersedia di Vercel.
 
 ## Troubleshooting
 
 ### `Could not find driver`
 
-Pastikan Dockerfile berhasil memasang `pdo_mysql`. Untuk PostgreSQL, tambahkan `pdo_pgsql` dan `pgsql` pada `docker-php-ext-install`.
+Community runtime harus menyediakan ekstensi database yang dibutuhkan. Untuk MySQL, pastikan `pdo_mysql` tersedia. Untuk PostgreSQL, pastikan `pdo_pgsql`.
 
 ### `SQLSTATE[HY000] [2002]`
 
-Periksa:
-
-- host database bukan `127.0.0.1`
-- database dapat diakses dari internet
-- port benar
-- credential benar
-- TLS/CA sesuai provider
+Periksa host, port, credential, dan akses internet database. Jangan memakai `127.0.0.1`.
 
 ### `Vite manifest not found`
 
-Pastikan build Docker menjalankan `npm run build` dan `public/build` tersalin ke image.
+Pastikan `npm run build` berhasil dan `public/build/manifest.json` dibuat.
 
-### `Permission denied` pada storage
-
-Pastikan `docker/start.sh` dijalankan dan `/tmp/storage` dibuat. Jangan mengubah `storage` menjadi writable langsung di image, karena container runtime menggunakan filesystem read-only.
-
-### Deployment berhasil tetapi halaman 500
+### Halaman 500
 
 Periksa:
 
-- `APP_KEY` sudah diisi
-- `APP_ENV=production`
-- `APP_DEBUG=false`
-- database dapat diakses
-- migrasi sudah dijalankan
-- `LOG_CHANNEL=stderr`
-
-## Rekomendasi
-
-Untuk aplikasi Laravel produksi yang membutuhkan upload persisten, scheduler, dan worker, Vercel Container Runtime bisa dipakai tetapi membutuhkan konfigurasi tambahan. Laravel Cloud, Railway, atau VPS biasanya lebih sederhana untuk aplikasi Laravel full-stack.
+- `APP_KEY` sudah diisi.
+- `APP_ENV=production`.
+- `APP_DEBUG=false`.
+- database dapat diakses.
+- migrasi sudah dijalankan.
+- `LOG_CHANNEL=stderr`.

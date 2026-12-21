@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+Dockerfile
+Dockerfile.vercel
+node_modules
+vendor
+tests
