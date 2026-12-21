@@ -12,7 +12,7 @@ COPY resources ./resources
 RUN npm ci --ignore-scripts \
     && npm run build
 
-FROM php:8.5-fpm-bookworm AS runtime
+FROM php:8.4-fpm-bookworm AS runtime
 
 RUN php -r 'if (PHP_VERSION_ID < 80401) { fwrite(STDERR, "PHP >= 8.4.1 required\n"); exit(1); }'
 
@@ -33,7 +33,7 @@ RUN apt-get update \
         nginx \
         supervisor \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" \
+    && docker-php-ext-install \
         bcmath \
         curl \
         gd \
