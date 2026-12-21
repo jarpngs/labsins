@@ -1,0 +1,44 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('alat_inventaris', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('jumlah_alat')->default(1)->after('bisa_dipinjam');
+        });
+
+        Schema::table('peminjaman_alat', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('jumlah')->default(1);
+        });
+
+        Schema::table('permohonan_peminjaman_alat', function (Blueprint $table): void {
+            $table->unsignedSmallInteger('jumlah')->default(1);
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('permohonan_peminjaman_alat', function (Blueprint $table): void {
+            $table->dropColumn('jumlah');
+        });
+
+        Schema::table('peminjaman_alat', function (Blueprint $table): void {
+            $table->dropColumn('jumlah');
+        });
+
+        Schema::table('alat_inventaris', function (Blueprint $table): void {
+            $table->dropColumn('jumlah_alat');
+        });
+    }
+};

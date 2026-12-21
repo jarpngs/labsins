@@ -1,0 +1,81 @@
+# syntax=docker/dockerfile:1
+
+FROM composer:2 AS composer
+
+FROM node:20-alpine AS frontend
+
+WORKDIR /app
+
+COPY package.json package-lock.json vite.config.js ./
+COPY resources ./resources
+
+RUN npm ci --ignore-scripts \
+    && npm run build
+
+FROM php:8.3-fpm-bookworm AS runtime
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        libfreetype6-dev \
+        libicu-dev \
+        libjpeg62-turbo-dev \
+        libonig-dev \
+        libpng-dev \
+        libcurl4-openssl-dev \
+        libpq-dev \
+        libzip-dev \
+        nginx \
+        supervisor \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" \
+        bcmath \
+        curl \
+        gd \
+        intl \
+        mbstring \
+        opcache \
+        pdo_mysql \
+        pdo_pgsql \
+        pgsql \
+        zip \
+    && apt-get purge -y --auto-remove \
+        build-essential \
+        libfreetype6-dev \
+        libicu-dev \
+        libjpeg62-turbo-dev \
+        libonig-dev \
+        libpng-dev \
+        libcurl4-openssl-dev \
+        libpq-dev \
+        libzip-dev \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+COPY . .
+
+RUN composer install \
+        --no-dev \
+        --prefer-dist \
+        --no-interaction \
+        --optimize-autoloader \
+    && php artisan storage:link \
+    && rm -rf storage \
+    && ln -s /tmp/storage storage
+
+COPY --from=frontend /app/public/build ./public/build
+COPY docker/nginx.conf /etc/nginx/sites-available/default
+COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker/start.sh /usr/local/bin/start.sh
+
+RUN chmod +x /usr/local/bin/start.sh \
+    && chown -R www-data:www-data /var/www/html \
+    && mkdir -p /var/www/html/bootstrap/cache
+
+EXPOSE 80
+
+CMD ["/usr/local/bin/start.sh"]
