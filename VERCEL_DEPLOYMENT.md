@@ -8,7 +8,7 @@ Tutorial ini memakai **Vercel Container Runtime**. Opsi ini lebih cocok untuk La
 
 Repository ini sekarang memiliki:
 
-- `Dockerfile` untuk PHP 8.3, Nginx, PHP-FPM, Composer, dan build aset Vite.
+- `Dockerfile` untuk PHP 8.5, Nginx, PHP-FPM, Composer, dan build aset Vite.
 - `docker/nginx.conf` untuk routing Laravel.
 - `docker/supervisord.conf` untuk menjalankan Nginx dan PHP-FPM.
 - `docker/start.sh` untuk menyiapkan direktori writable di `/tmp`.

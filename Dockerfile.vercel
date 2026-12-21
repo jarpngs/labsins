@@ -12,7 +12,7 @@ COPY resources ./resources
 RUN npm ci --ignore-scripts \
     && npm run build
 
-FROM php:8.3-fpm-bookworm AS runtime
+FROM php:8.5-fpm-bookworm AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -23,8 +23,11 @@ RUN apt-get update \
         libonig-dev \
         libpng-dev \
         libcurl4-openssl-dev \
+        libcurl4 \
         libpq-dev \
+        libpq5 \
         libzip-dev \
+        libzip4 \
         nginx \
         supervisor \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
@@ -46,6 +49,7 @@ RUN apt-get update \
         libjpeg62-turbo-dev \
         libonig-dev \
         libpng-dev \
+        libpng16-16 \
         libcurl4-openssl-dev \
         libpq-dev \
         libzip-dev \
