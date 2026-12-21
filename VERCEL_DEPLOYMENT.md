@@ -16,6 +16,8 @@ Repository ini sekarang memiliki:
 
 Vercel akan mendeteksi `Dockerfile` dan memakai Container preset. Jika Vercel tetap mendeteksi framework lain, ubah framework project menjadi `Container`.
 
+Repository ini juga menyertakan `Dockerfile.vercel`. File ini membuat Vercel memilih Container preset meskipun project sebelumnya disetel ke preset lain. Setelah menambahkan file ini, buat deployment baru dan jangan memakai `Other`.
+
 ## 1. Siapkan database online
 
 Jangan memakai `127.0.0.1` atau database lokal Laragon.
