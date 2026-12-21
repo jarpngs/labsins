@@ -55,6 +55,15 @@ RUN apt-get update \
         libcurl4-openssl-dev \
         libpq-dev \
         libzip-dev \
+    && apt-get install -y --no-install-recommends \
+        libcurl4 \
+        libfreetype6 \
+        libicu72 \
+        libjpeg62-turbo \
+        libonig5 \
+        libpng16-16 \
+        libpq5 \
+        libzip4 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
