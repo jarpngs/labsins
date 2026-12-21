@@ -12,9 +12,7 @@ COPY resources ./resources
 RUN npm ci --ignore-scripts \
     && npm run build
 
-ARG PHP_VERSION=8.5
-
-FROM php:${PHP_VERSION}-fpm-bookworm AS runtime
+FROM php:8.5-fpm-bookworm AS runtime
 
 RUN php -r 'if (PHP_VERSION_ID < 80401) { fwrite(STDERR, "PHP >= 8.4.1 required\n"); exit(1); }'
 
