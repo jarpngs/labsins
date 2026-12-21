@@ -1,6 +1,6 @@
-# Deploy Labsins ke Vercel Hobby
+# Deploy Labsins ke Vercel Hobby dengan Neon
 
-Tutorial ini memakai **community PHP runtime** untuk Vercel Hobby. Runtime ini tidak dikelola oleh Vercel, jadi gunakan sebagai opsi gratis untuk project Laravel kecil.
+Tutorial ini memakai **community PHP runtime** untuk Vercel Hobby dan **Neon PostgreSQL** untuk database gratis permanen. Runtime PHP ini tidak dikelola oleh Vercel, jadi gunakan sebagai opsi gratis untuk project Laravel kecil.
 
 Repository ini sudah memiliki:
 
@@ -9,18 +9,22 @@ Repository ini sudah memiliki:
 - Routing aset Vite ke `public/build`.
 - Cache, session, view, dan cache Laravel yang diarahkan ke `/tmp`.
 
-## 1. Siapkan database online
+## 1. Siapkan database Neon
 
 Database lokal Laragon tidak dapat diakses oleh Vercel.
 
-Gunakan database MySQL atau PostgreSQL online:
+1. Buka https://neon.com.
+2. Buat project PostgreSQL.
+3. Buat database untuk Labsins.
+4. Salin connection string Neon.
 
-- Railway
-- Aiven
-- PlanetScale
-- Neon
+Gunakan connection string dengan SSL:
 
-Catat host, port, nama database, username, password, dan opsi SSL.
+```text
+postgresql://user:password@host/database?sslmode=require
+```
+
+Jangan menaruh password Neon dalam GitHub.
 
 ## 2. Buat APP_KEY
 
@@ -67,13 +71,9 @@ Tambahkan variable berikut untuk Production dan Preview.
 | `APP_URL` | domain Vercel final |
 | `APP_TIMEZONE` | `Asia/Jakarta` |
 | `LOG_CHANNEL` | `stderr` |
-| `DB_CONNECTION` | `mysql` |
-| `DB_HOST` | host database online |
-| `DB_PORT` | `3306` |
-| `DB_DATABASE` | nama database |
-| `DB_USERNAME` | username database |
-| `DB_PASSWORD` | password database |
-| `DB_TIMEZONE` | `+07:00` |
+| `DB_CONNECTION` | `pgsql` |
+| `DB_URL` | connection string Neon |
+| `DB_SSLMODE` | `require` |
 | `SESSION_DRIVER` | `cookie` |
 | `SESSION_SECURE_COOKIE` | `true` |
 | `CACHE_STORE` | `array` |
@@ -83,32 +83,44 @@ Tambahkan variable berikut untuk Production dan Preview.
 | `FONNTE_TOKEN` | token Fonnte, jika digunakan |
 | `VITE_APP_NAME` | `Labsins` |
 
-Untuk PostgreSQL, gunakan `DB_CONNECTION=pgsql` dan `DB_PORT=5432`.
-
 `vercel.json` sudah mengatur cache config Laravel, session cookie, cache, view, dan queue untuk serverless.
 
-## 5. Jalankan migrasi
+## 5. Buat schema PostgreSQL Neon
 
 Jalankan migrasi dari terminal Windows menggunakan credential database production:
 
 ```powershell
-$env:DB_CONNECTION = "mysql"
-$env:DB_HOST = "host-database"
-$env:DB_PORT = "3306"
-$env:DB_DATABASE = "nama_database"
-$env:DB_USERNAME = "username"
-$env:DB_PASSWORD = "password"
+$env:NEON_DB_URL = "postgresql://user:password@host/database?sslmode=require"
 
-php artisan migrate --force
+php artisan migrate --database=pgsql_target --force
 ```
+
+Command ini membuat schema PostgreSQL untuk aplikasi.
+
+## 6. Pindahkan data MySQL Laragon
+
+Atur koneksi source MySQL Laragon dan target Neon:
+
+```powershell
+$env:MYSQL_SOURCE_HOST = "127.0.0.1"
+$env:MYSQL_SOURCE_PORT = "3306"
+$env:MYSQL_SOURCE_DATABASE = "db_inspeksi"
+$env:MYSQL_SOURCE_USERNAME = "root"
+$env:MYSQL_SOURCE_PASSWORD = ""
+$env:NEON_DB_URL = "postgresql://user:password@host/database?sslmode=require"
+
+php artisan db:migrate-mysql-to-postgres
+```
+
+Command ini menyalin tabel aplikasi dari MySQL Laragon ke Neon dan mengatur ulang sequence PostgreSQL.
 
 Hapus environment setelah selesai:
 
 ```powershell
-Remove-Item Env:DB_CONNECTION, Env:DB_HOST, Env:DB_PORT, Env:DB_DATABASE, Env:DB_USERNAME, Env:DB_PASSWORD
+Remove-Item Env:MYSQL_SOURCE_HOST, Env:MYSQL_SOURCE_PORT, Env:MYSQL_SOURCE_DATABASE, Env:MYSQL_SOURCE_USERNAME, Env:MYSQL_SOURCE_PASSWORD, Env:NEON_DB_URL
 ```
 
-## 6. Push dan deploy
+## 7. Push dan deploy
 
 Push perubahan community runtime ke GitHub:
 
@@ -126,7 +138,7 @@ vercel --prod
 
 Atau gunakan dashboard Vercel dan buat deployment baru dari commit terbaru.
 
-## 7. Uji
+## 8. Uji
 
 Buka:
 
@@ -171,11 +183,11 @@ Session memakai driver `cookie`, sehingga session tetap tersedia antar request s
 
 ### `Could not find driver`
 
-Community runtime harus menyediakan ekstensi database yang dibutuhkan. Untuk MySQL, pastikan `pdo_mysql` tersedia. Untuk PostgreSQL, pastikan `pdo_pgsql`.
+Community runtime harus menyediakan ekstensi database yang dibutuhkan. Untuk PostgreSQL, pastikan `pdo_pgsql` tersedia.
 
 ### `SQLSTATE[HY000] [2002]`
 
-Periksa host, port, credential, dan akses internet database. Jangan memakai `127.0.0.1`.
+Periksa connection string Neon, SSL, dan credential. Jangan memakai `127.0.0.1`.
 
 ### `Vite manifest not found`
 

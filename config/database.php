@@ -65,6 +65,27 @@ return [
             ]) : [],
         ],
 
+        'mysql_source' => [
+            'driver' => 'mysql',
+            'url' => env('MYSQL_SOURCE_URL'),
+            'host' => env('MYSQL_SOURCE_HOST', '127.0.0.1'),
+            'port' => env('MYSQL_SOURCE_PORT', '3306'),
+            'database' => env('MYSQL_SOURCE_DATABASE', 'db_inspeksi'),
+            'username' => env('MYSQL_SOURCE_USERNAME', 'root'),
+            'password' => env('MYSQL_SOURCE_PASSWORD', ''),
+            'unix_socket' => env('MYSQL_SOURCE_SOCKET', ''),
+            'charset' => env('MYSQL_SOURCE_CHARSET', 'utf8mb4'),
+            'collation' => env('MYSQL_SOURCE_COLLATION', 'utf8mb4_unicode_ci'),
+            'timezone' => env('MYSQL_SOURCE_TIMEZONE', '+07:00'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('MYSQL_SOURCE_SSL_CA'),
+            ]) : [],
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
@@ -99,6 +120,21 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
+
+        'pgsql_target' => [
+            'driver' => 'pgsql',
+            'url' => env('NEON_DB_URL'),
+            'host' => env('NEON_DB_HOST', '127.0.0.1'),
+            'port' => env('NEON_DB_PORT', '5432'),
+            'database' => env('NEON_DB_DATABASE', 'neondb'),
+            'username' => env('NEON_DB_USERNAME', 'neondb_owner'),
+            'password' => env('NEON_DB_PASSWORD', ''),
+            'charset' => env('NEON_DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('NEON_DB_SSLMODE', 'require'),
         ],
 
         'sqlsrv' => [
